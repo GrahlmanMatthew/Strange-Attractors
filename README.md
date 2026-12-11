@@ -3,7 +3,7 @@
 [![CI](https://github.com/GrahlmanMatthew/Strange-Attractors/actions/workflows/ci.yml/badge.svg)](https://github.com/GrahlmanMatthew/Strange-Attractors/actions/workflows/ci.yml)
 ![GitHub release](https://img.shields.io/github/v/release/GrahlmanMatthew/Strange-Attractors)
 
-| Lorenz (EMBER) | Rössler (VIOLET_FIRE) |
+| Lorenz | Rössler |
 |:---:|:---:|
 | ![Lorenz attractor rotating animation](output/lorenz_0042_anim.gif) | ![Rössler attractor rotating animation](output/rossler_0007_anim.gif) |
 
