@@ -62,7 +62,25 @@ def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
 
 
 def interpolate_palette(palette: Palette, t: float) -> tuple[int, int, int]:
-    raise NotImplementedError
+    t = float(np.clip(t, 0.0, 1.0))
+    stops = palette.stops
+    if t <= stops[0][0]:
+        return _hex_to_rgb(stops[0][1])
+    if t >= stops[-1][0]:
+        return _hex_to_rgb(stops[-1][1])
+    for i in range(len(stops) - 1):
+        t0, c0 = stops[i]
+        t1, c1 = stops[i + 1]
+        if t0 <= t <= t1:
+            alpha = (t - t0) / (t1 - t0)
+            r0, g0, b0 = _hex_to_rgb(c0)
+            r1, g1, b1 = _hex_to_rgb(c1)
+            return (
+                int(round(r0 + alpha * (r1 - r0))),
+                int(round(g0 + alpha * (g1 - g0))),
+                int(round(b0 + alpha * (b1 - b0))),
+            )
+    return _hex_to_rgb(stops[-1][1])
 
 
 def random_palette(rng: np.random.Generator) -> Palette:
