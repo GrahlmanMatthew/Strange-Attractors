@@ -99,7 +99,3 @@ source .venv/bin/activate
 ruff check . && ruff format --check .
 pytest
 ```
-
----
-
-© 2026 Matthew E. Grahlman. All rights reserved.
