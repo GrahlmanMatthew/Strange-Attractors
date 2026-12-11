@@ -76,14 +76,6 @@ python -m strange_attractors --system rossler --palette violet_fire --seed 7 --a
 | `--n-steps` | `300000` / `500000` | Integration steps (stills / animation) |
 | `--size` | `2000` / `600` | Output pixel size (stills / animation) |
 
-## Colour palettes
-
-| Name | Description |
-|---|---|
-| `ember` | Black → deep purple → magenta → orange → yellow → white |
-| `violet_fire` | Black → indigo → violet → hot pink → orange → white |
-| `ocean_depth` | Black → midnight blue → teal → cyan → seafoam → white |
-
 ## Configuration
 
 Override defaults with environment variables:
