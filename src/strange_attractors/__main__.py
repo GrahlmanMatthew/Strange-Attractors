@@ -3,8 +3,27 @@ import logging
 import sys
 from pathlib import Path
 
+import numpy as np
+
 from strange_attractors import __version__
+from strange_attractors.config.constants import (
+    DEFAULT_GAMMA,
+    DEFAULT_TRAIL_GAMMA,
+    DT_LORENZ,
+    DT_ROSSLER,
+)
+from strange_attractors.config.settings import IMAGE_SIZE, N_STEPS
+from strange_attractors.model.attractor_3d import integrate_3d
+from strange_attractors.model.parameters import AttractorRun, LorenzParams, RosslerParams
 from strange_attractors.palettes import PALETTES
+from strange_attractors.render.colorize import apply_palette, log_scale
+from strange_attractors.render.density import (
+    build_weighted_density_grid,
+    compute_bounding_box,
+    compute_trail_weights,
+)
+from strange_attractors.render.export import save_params, save_png
+from strange_attractors.render.project import project_3d_to_2d
 
 logging.basicConfig(
     level=logging.INFO,
@@ -13,6 +32,13 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+_ROTATIONS = [
+    (0.3, 0.0, 0.0),
+    (0.3, 1.0, 0.0),
+    (0.3, 2.1, 0.0),
+    (0.3, 3.5, 0.0),
+]
+
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Strange attractor renderer")
@@ -20,15 +46,62 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--palette", choices=list(PALETTES), default="ember")
     p.add_argument("--output", type=Path, default=Path("output"))
+    p.add_argument("--n-steps", type=int, default=N_STEPS, dest="n_steps")
+    p.add_argument("--size", type=int, default=IMAGE_SIZE)
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p
+
+
+def render_still(
+    trajectory: np.ndarray,
+    rotation: tuple[float, float, float],
+    palette_name: str,
+    size: int,
+) -> np.ndarray:
+    from PIL import Image
+
+    rx, ry, rz = rotation
+    pts2d = project_3d_to_2d(trajectory, rx=rx, ry=ry, rz=rz)
+    bbox = compute_bounding_box(pts2d)
+    weights = compute_trail_weights(len(pts2d), trail_gamma=DEFAULT_TRAIL_GAMMA)
+    render_size = size * 2
+    grid = build_weighted_density_grid(pts2d, weights, render_size, render_size, bbox)
+    brightness = log_scale(grid, gamma=DEFAULT_GAMMA)
+    image_large = apply_palette(brightness, PALETTES[palette_name])
+    pil = Image.fromarray(image_large, mode="RGBA").resize((size, size), Image.LANCZOS)
+    return np.array(pil)
 
 
 def main() -> None:
     args = build_parser().parse_args()
     logger.info("Starting strange-attractors v%s", __version__)
     args.output.mkdir(parents=True, exist_ok=True)
-    raise NotImplementedError("Render pipeline not yet implemented")
+
+    params = LorenzParams() if args.system == "lorenz" else RosslerParams()
+    dt = DT_LORENZ if args.system == "lorenz" else DT_ROSSLER
+
+    logger.info("Integrating %s attractor (%d steps)", args.system, args.n_steps)
+    trajectory = integrate_3d(args.system, params, n_steps=args.n_steps, dt=dt, seed=args.seed)
+
+    for i, rotation in enumerate(_ROTATIONS):
+        stem = f"{args.system}_{args.seed:04d}_{i:02d}"
+        logger.info("Rendering still %d/4 rotation=(%.2f, %.2f, %.2f)", i + 1, *rotation)
+        image = render_still(trajectory, rotation, args.palette, args.size)
+
+        run = AttractorRun(
+            system=args.system,
+            params=params,
+            seed=args.seed,
+            n_steps=args.n_steps,
+            dt=dt,
+            rotation=rotation,
+            palette=args.palette,
+        )
+        save_png(image, args.output / f"{stem}.png")
+        save_params(run, args.output / f"{stem}.json")
+        logger.info("Saved %s.png + %s.json", stem, stem)
+
+    logger.info("Done. Output in %s", args.output)
 
 
 if __name__ == "__main__":

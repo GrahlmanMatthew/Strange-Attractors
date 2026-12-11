@@ -4,6 +4,16 @@ import numpy as np
 
 from strange_attractors.palettes import Palette, interpolate_palette
 
+_LUT_SIZE = 1024
+
+
+def _build_lut(palette: Palette) -> np.ndarray:
+    lut = np.zeros((_LUT_SIZE, 3), dtype=np.uint8)
+    for i in range(_LUT_SIZE):
+        r, g, b = interpolate_palette(palette, i / (_LUT_SIZE - 1))
+        lut[i] = (r, g, b)
+    return lut
+
 
 def log_scale(grid: np.ndarray, gamma: float = 2.2) -> np.ndarray:
     max_val = grid.max()
@@ -14,10 +24,8 @@ def log_scale(grid: np.ndarray, gamma: float = 2.2) -> np.ndarray:
 
 
 def apply_palette(brightness: np.ndarray, palette: Palette) -> np.ndarray:
-    h, w = brightness.shape
-    flat = brightness.ravel()
-    rgba = np.empty((flat.size, 4), dtype=np.uint8)
-    for i, t in enumerate(flat):
-        r, g, b = interpolate_palette(palette, float(t))
-        rgba[i] = (r, g, b, 255)
-    return rgba.reshape(h, w, 4)
+    lut = _build_lut(palette)
+    indices = np.clip((brightness * (_LUT_SIZE - 1)).astype(np.int32), 0, _LUT_SIZE - 1)
+    rgb = lut[indices]
+    alpha = np.full((*brightness.shape, 1), 255, dtype=np.uint8)
+    return np.concatenate([rgb, alpha], axis=-1)
